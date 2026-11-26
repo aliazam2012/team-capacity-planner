@@ -51,3 +51,17 @@ def test_cli_report_writes_the_page(
         cli.main(["report", "--team", str(northwind), "--runs", "300", "--out", str(tmp_path)]) == 0
     )
     assert (tmp_path / "index.html").exists()
+
+
+def test_cli_eval_reference_passes_and_reports(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    assert cli.main(["eval", "--reports", str(tmp_path), "--day", "2026-11-26"]) == 0
+    assert "gate: passed" in capsys.readouterr().out
+    assert (tmp_path / "2026-11-26-reference.md").exists()
+
+
+def test_cli_ask_openai_needs_a_model_name(northwind: Path) -> None:
+    assert (
+        cli.main(["ask", "Who is overloaded?", "--team", str(northwind), "--model", "openai"]) == 2
+    )

@@ -50,7 +50,92 @@ def _parser() -> argparse.ArgumentParser:
     log.add_argument("--person", required=True)
     log.add_argument("--items", type=int, required=True)
     log.add_argument("--days", type=float, default=None)
+    ask = sub.add_parser("ask", help="ask the assistant about the plan (calls a real model)")
+    ask.add_argument("question")
+    team(ask)
+    ask.add_argument("--model", choices=["anthropic", "openai"], default="anthropic")
+    ask.add_argument("--model-name", default=None)
+    ev = sub.add_parser("eval", help="the assistant's golden set and gate")
+    ev.add_argument("--mode", choices=["reference", "recorded", "record"], default="reference")
+    ev.add_argument("--reports", type=Path, default=Path("evals/reports"))
+    ev.add_argument("--cassettes", type=Path, default=Path("evals/cassettes"))
+    ev.add_argument("--model-name", default="claude-opus-5-5")
+    ev.add_argument("--max-usd", type=float, default=0.0)
+    ev.add_argument("--limit", type=int, default=None)
+    ev.add_argument("--day", default=date.today().isoformat())
     return parser
+
+
+def _ask(args: argparse.Namespace) -> int:
+    from datetime import UTC, datetime
+
+    from freight_agents.agentcore.hooks import HookContext
+    from freight_agents.llm import Model, TextPart
+
+    from capacity_planner.evaluation import assistant
+    from capacity_planner.tools import build_bundle
+
+    model: Model
+    if args.model == "anthropic":
+        from freight_agents.llm.anthropic_adapter import AnthropicModel
+
+        model = AnthropicModel(model=args.model_name) if args.model_name else AnthropicModel()
+    else:
+        if not args.model_name:
+            print("--model openai needs --model-name", file=sys.stderr)
+            return 2
+        from freight_agents.llm.openai_adapter import OpenAIModel
+
+        model = OpenAIModel(model=args.model_name)
+    plan = load_plan(args.team)
+    bundle = build_bundle(plan, compare(plan, runs=args.runs, seed=args.seed))
+    ctx = HookContext(run_id="ask", agent="capacity-assistant", now=datetime.now(UTC))
+    result = assistant(model, bundle).run([TextPart(text=args.question)], ctx)
+    print(result.text)
+    for outcome in result.outcomes:
+        print(f"  tool {outcome.tool}: {outcome.status}")
+    return 0
+
+
+def _eval(args: argparse.Namespace) -> int:
+    from freight_agents.evals.recording import StaleCassette
+    from freight_agents.llm import Model
+
+    from capacity_planner.evaluation import (
+        FLOORS,
+        QUESTIONS,
+        load_cases,
+        record,
+        reference_bundle,
+        run_recorded,
+        run_reference,
+        write_report,
+    )
+
+    bundle, cases = reference_bundle(), load_cases(QUESTIONS)
+    if args.mode == "record":
+        from freight_agents.llm.anthropic_adapter import AnthropicModel
+
+        def live(case_id: str) -> Model:
+            return AnthropicModel(model=args.model_name, effort="low")
+
+        return record(cases, bundle, args.cassettes, live, args.max_usd, args.limit).code
+    try:
+        result = (
+            run_reference(cases, bundle)
+            if args.mode == "reference"
+            else run_recorded(cases, bundle, args.cassettes, args.model_name)
+        )
+    except StaleCassette as exc:
+        print(f"FAIL {exc}")
+        return 2
+    path = write_report(result, args.reports, args.day)
+    for name, value in result.metrics.items():
+        print(f"{name}: {value:.2f}")
+    failures = result.failures(FLOORS)
+    print(f"gate: {'passed' if not failures else 'failed: ' + '; '.join(failures)}")
+    print(f"report: {path}")
+    return 1 if failures else 0
 
 
 def _forecast(args: argparse.Namespace) -> int:
@@ -160,6 +245,8 @@ COMMANDS = {
     "report": _report,
     "backtest": _backtest,
     "log-week": _log_week,
+    "ask": _ask,
+    "eval": _eval,
 }
 
 
