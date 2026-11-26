@@ -1,1 +1,11 @@
 .superpowers/
+.venv/
+__pycache__/
+*.pyc
+.mypy_cache/
+.ruff_cache/
+.pytest_cache/
+var/
+dist/
+.audit-requirements.txt
+.DS_Store
