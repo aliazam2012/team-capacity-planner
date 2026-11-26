@@ -46,7 +46,10 @@ def log_week(
         support=support,
         days=days_available(team, person, week) if days is None else days,
     )
+    text = history.read_text(encoding="utf-8")
     with open(history, "a", newline="", encoding="utf-8") as f:
+        if text and not text.endswith("\n"):
+            f.write("\n")  # a hand-edited file may have lost its last line break
         csv.writer(f, lineterminator="\n").writerow(
             [week.isoformat(), person, items, allocation, accounts, support, record.days]
         )

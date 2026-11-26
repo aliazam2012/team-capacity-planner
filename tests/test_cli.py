@@ -65,3 +65,11 @@ def test_cli_ask_openai_needs_a_model_name(northwind: Path) -> None:
     assert (
         cli.main(["ask", "Who is overloaded?", "--team", str(northwind), "--model", "openai"]) == 2
     )
+
+
+def test_cli_missing_files_give_a_message_not_a_traceback(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    (tmp_path / "team.yaml").write_text("people: []\nallocations: []\n")
+    assert cli.main(["forecast", "--team", str(tmp_path), "--runs", "10"]) == 2
+    assert "history.csv" in capsys.readouterr().err

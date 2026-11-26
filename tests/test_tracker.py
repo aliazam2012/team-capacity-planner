@@ -44,3 +44,13 @@ def test_log_week_refuses_non_monday(team_dir: Path) -> None:
 def test_log_week_refuses_unknown_person(team_dir: Path) -> None:
     with pytest.raises(ValueError, match="unknown person 'zed'"):
         log_week(team_dir, load_plan(team_dir).start, "zed", 3)
+
+
+def test_log_week_after_a_hand_edit_without_final_newline(team_dir: Path) -> None:
+    history = team_dir / "history.csv"
+    history.write_text(history.read_text().rstrip("\n"))
+    plan = load_plan(team_dir)
+    log_week(team_dir, plan.start, "bea", 5)
+    after = load_plan(team_dir)
+    assert len(after.history) == len(plan.history) + 1
+    assert after.history[-1].person == "bea"
