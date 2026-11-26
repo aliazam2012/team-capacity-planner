@@ -1,0 +1,34 @@
+# Lint and format run through uv, so pre-commit uses the same versions as CI.
+repos:
+  - repo: https://github.com/pre-commit/pre-commit-hooks
+    rev: v5.0.0
+    hooks:
+      - id: check-yaml
+      - id: check-toml
+      - id: end-of-file-fixer
+      - id: trailing-whitespace
+      - id: check-added-large-files
+      - id: check-merge-conflict
+  - repo: local
+    hooks:
+      - id: ruff-check
+        name: ruff check
+        entry: uv run ruff check --force-exclude
+        language: system
+        types: [python]
+      - id: ruff-format
+        name: ruff format
+        entry: uv run ruff format --force-exclude --check
+        language: system
+        types: [python]
+      - id: clean-room
+        name: clean room (public gate)
+        entry: uv run freight-purity .
+        language: system
+        pass_filenames: false
+      - id: private-denylist
+        name: private denylist
+        entry: uv run freight-denylist .
+        language: system
+        pass_filenames: false
+        stages: [pre-push]

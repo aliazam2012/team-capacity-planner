@@ -1,0 +1,43 @@
+<svg class="cp" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 710 244" width="100%" role="img" aria-label="Forecast ranges per commitment">
+<style>
+svg.cp { 
+  --text-1: #0b0b0b; --text-2: #52514e; --grid: #e4e3df; --surface: #fcfcfb;
+  --bar: #2a78d6; --tick: #104281; --due: #0b0b0b;
+  --load-light: #86b6ef; --load-balanced: #3987e5; --load-busy: #1c5cab; --load-overloaded: #0d366b;
+ font-family: -apple-system, system-ui, "Segoe UI", Roboto, sans-serif; }
+@media (prefers-color-scheme: dark) { svg.cp { 
+  --text-1: #f0efec; --text-2: #c3c2b7; --grid: #383835; --surface: #1a1a19;
+  --bar: #3987e5; --tick: #b7d3f6; --due: #f0efec;
+  --load-light: #184f95; --load-balanced: #2a78d6; --load-busy: #5598e7; --load-overloaded: #9ec5f4;
+ } }
+svg.cp text { fill: var(--text-1); font-size: 12px; }
+svg.cp .muted { fill: var(--text-2); }
+svg.cp .grid { stroke: var(--grid); stroke-width: 1; }
+svg.cp .bar { fill: var(--bar); }
+svg.cp .tick { stroke: var(--tick); stroke-width: 2; }
+svg.cp .due { stroke: var(--due); stroke-width: 2; stroke-dasharray: 3 3; }
+svg.cp .light { fill: var(--load-light); } svg.cp .balanced { fill: var(--load-balanced); }
+svg.cp .busy { fill: var(--load-busy); } svg.cp .overloaded { fill: var(--load-overloaded); }
+</style>
+<line class="grid" x1="4.0" y1="22" x2="4.0" y2="240"/><text class="muted" x="7.0" y="16">Feb</text>
+<line class="grid" x1="233.3" y1="22" x2="233.3" y2="240"/><text class="muted" x="236.3" y="16">Mar</text>
+<line class="grid" x1="487.1" y1="22" x2="487.1" y2="240"/><text class="muted" x="490.1" y="16">Apr</text>
+<text x="4" y="44">Harbor<tspan class="muted" dx="8">86% chance on time</tspan></text>
+<g><title>Harbor: 50% done by Feb 22, 85% by Feb 26, 95% by Mar 3; due Feb 26; 86% chance on time</title><rect class="bar" x="176.0" y="57" width="73.7" height="10" rx="4"/>
+<line class="tick" x1="208.7" y1="52" x2="208.7" y2="72"/>
+</g>
+<line class="due" x1="208.7" y1="48" x2="208.7" y2="76"><title>Harbor due Feb 26</title></line>
+<text class="muted" text-anchor="start" x="212.7" y="88">due Feb 26</text>
+<text x="4" y="114">Juniper<tspan class="muted" dx="8">48% chance on time</tspan></text>
+<g><title>Juniper: 50% done by Mar 15, 85% by Mar 24, 95% by Mar 31; due Mar 12; 48% chance on time</title><rect class="bar" x="347.9" y="127" width="131.0" height="10" rx="4"/>
+<line class="tick" x1="421.6" y1="122" x2="421.6" y2="142"/>
+</g>
+<line class="due" x1="323.3" y1="118" x2="323.3" y2="146"><title>Juniper due Mar 12</title></line>
+<text class="muted" text-anchor="start" x="327.3" y="158">due Mar 12</text>
+<text x="4" y="184">Lumen<tspan class="muted" dx="8">72% chance on time</tspan></text>
+<g><title>Lumen: 50% done by Mar 25, 85% by Apr 6, 95% by Apr 13; due Mar 31; 72% chance on time</title><rect class="bar" x="429.8" y="197" width="155.6" height="10" rx="4"/>
+<line class="tick" x1="528.0" y1="192" x2="528.0" y2="212"/>
+</g>
+<line class="due" x1="478.9" y1="188" x2="478.9" y2="216"><title>Lumen due Mar 31</title></line>
+<text class="muted" text-anchor="start" x="482.9" y="228">due Mar 31</text>
+</svg>

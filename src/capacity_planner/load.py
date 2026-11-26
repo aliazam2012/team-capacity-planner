@@ -11,10 +11,11 @@ table value at a band's peak:
 - a load score from 0 to 100 and its label (light, balanced, busy, overloaded), for the team
   health view;
 - a focus factor from 0.25 to 1.0, the share of a person's normal output they keep this week.
-  With no support duty, one account keeps everything, two keep 80%, three 60%, four 40%, five
-  or more 25%: Gerald Weinberg's context-switching table (Quality Software Management,
-  Volume 1, 1992). Support duty takes focus off further, because interruptions fragment a week
-  the way extra projects do.
+  With no support duty, one account keeps everything, two keep 80% and four 40%: the
+  context-switching figures attributed to Gerald Weinberg (Quality Software Management,
+  Volume 1, 1992) as quoted by Johanna Rothman (Computerworld, 2004). Three accounts (60%) and
+  five or more (25%) are filled in between and beyond those two quoted points. Support duty
+  takes focus off further, because interruptions fragment a week the way extra projects do.
 """
 
 from __future__ import annotations
