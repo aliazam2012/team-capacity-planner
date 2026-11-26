@@ -15,7 +15,7 @@ from pathlib import Path
 import numpy as np
 import yaml
 
-from capacity_planner.inputs import days_available, planned_week
+from capacity_planner.inputs import days_available, delivery_share, planned_week
 from capacity_planner.load import assess
 from capacity_planner.model import Team
 
@@ -61,11 +61,20 @@ DEMAND = [
 ]
 SCENARIOS = [
     {
-        "name": "One hire on 2027-01-04, 8-week ramp, on Juniper",
+        "name": (
+            "One hire on 2027-01-04 for Juniper, 8-week ramp; "
+            "Dana leaves Juniper; the hire joins support"
+        ),
         "add_people": [
             {"id": "iris", "name": "Iris Novak", "start": "2027-01-04", "ramp_weeks": 8}
         ],
-        "add_allocations": [{"person": "iris", "account": "juniper", "share": 1.0}],
+        "add_allocations": [
+            {"person": "iris", "account": "juniper", "share": 0.7},
+            {"person": "dana", "account": "harbor", "share": 0.5},
+            {"person": "dana", "account": "lumen", "share": 0.5},
+        ],
+        "remove_allocations": [["dana", "harbor"], ["dana", "lumen"], ["dana", "juniper"]],
+        "rotation": {"people": [*ROTATION, "iris"], "share": 0.3, "start": "2026-06-01"},
     },
     {
         "name": "Rebalance: Dana works on Juniper only",
@@ -111,7 +120,8 @@ def write_demo(directory: Path, seed: int = 7) -> None:
             allocation, accounts, support = planned_week(team, pid, week)
             days = days_available(team, pid, week)
             focus = assess(allocation, accounts, support).focus
-            items = draw_items(rng, rates[pid], focus, days / 5.0)
+            available = days / 5.0 * delivery_share(allocation, support)
+            items = draw_items(rng, rates[pid], focus, available)
             rows.append([week.isoformat(), pid, items, allocation, accounts, support, days])
     with open(directory / "history.csv", "w", newline="", encoding="utf-8") as f:
         writer = csv.writer(f, lineterminator="\n")

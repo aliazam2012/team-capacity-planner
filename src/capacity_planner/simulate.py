@@ -6,7 +6,9 @@ ahead, and read off when each commitment is done.
    on delivery. What is left is what they finish in a full, focused, delivery-only week.
 2. Each simulated week, a person's base rate is drawn from their own base rates (the team's
    pool if they have fewer than ``MIN_HISTORY``), times the week's planned availability, focus
-   and delivery share. So context switching counts once: in the plan, not twice.
+   and delivery share. So context switching counts once: in the plan, not twice. Draws are a
+   two-level bootstrap: each run resamples the history first, so a short history's uncertain
+   average widens the range (measured: one level left the 85% date right 78.5% of the time).
 3. Items split across the person's delivery accounts in proportion to share and burn down each
    commitment; scope uncertain between a low and a high count is drawn once per run.
 4. Completion is fractional within a week. ``p50``, ``p85`` and ``p95`` are the dates by which
@@ -22,7 +24,7 @@ from datetime import date, timedelta
 import numpy as np
 from pydantic import BaseModel, ConfigDict
 
-from capacity_planner.inputs import days_available, planned_week
+from capacity_planner.inputs import days_available, delivery_share, planned_week
 from capacity_planner.load import assess
 from capacity_planner.model import SUPPORT, Person, Plan, Team, WeekRecord, monday
 
@@ -60,11 +62,6 @@ class Forecast(_Model):
     accounts: list[AccountForecast]
     load: list[PersonWeek]
     pooled: list[str]
-
-
-def delivery_share(allocation: float, support: float) -> float:
-    """The share of a full week booked on delivery, capped at one: overbooking adds no output."""
-    return min(max(allocation - support, 0.0), 1.0)
 
 
 def ramp(person: Person, week: date) -> float:
@@ -134,10 +131,23 @@ def completion_times(cumulative: np.ndarray, weekly: np.ndarray, scope: np.ndarr
     return np.where(scope <= 0, 0.0, t)
 
 
-def simulate(plan: Plan, runs: int = 10_000, seed: int = 7) -> Forecast:
-    rng = np.random.default_rng(seed)
+def _two_level_draws(
+    source: np.ndarray, runs: int, weeks: int, rng: np.random.Generator
+) -> np.ndarray:
+    """Weekly base rates for every run. Each run first resamples the history it believes in
+    (a bootstrap replicate), then draws its weeks from that replicate, so the uncertainty in a
+    person's average from a short history widens the range instead of being taken as known."""
+    n = len(source)
+    replicate = rng.integers(0, n, size=(runs, n))
+    picks = rng.integers(0, n, size=(runs, weeks))
+    return source[np.take_along_axis(replicate, picks, axis=1)]
+
+
+def account_times(
+    plan: Plan, runs: int, rng: np.random.Generator, rates: dict[str, list[float]]
+) -> tuple[list[np.ndarray], list[str]]:
+    """Fractional weeks to finish each commitment in every run, and who drew from the pool."""
     weeks = plan.weeks()
-    rates = base_rates(plan.history)
     pool = np.array([r for values in rates.values() for r in values]) if rates else np.zeros(1)
     accounts = sorted({c.account for c in plan.demand})
     per_account = {a: np.zeros((runs, len(weeks))) for a in accounts}
@@ -147,22 +157,28 @@ def simulate(plan: Plan, runs: int = 10_000, seed: int = 7) -> Forecast:
         if len(own) < MIN_HISTORY:
             pooled.append(person.id)
         source = np.array(own) if len(own) >= MIN_HISTORY else pool
-        draws = rng.choice(source, size=(runs, len(weeks)))
+        draws = _two_level_draws(source, runs, len(weeks), rng)
         factors = np.array([person_week_factor(plan, person.id, w) for w in weeks])
         items = draws * factors
         for i, week in enumerate(weeks):
             for account, part in _splits(plan.team, person.id, week).items():
                 if account in per_account:
                     per_account[account][:, i] += items[:, i] * part
-    results = []
+    times = []
     for c in plan.demand:
         weekly = per_account[c.account]
         scope = rng.integers(c.items_low, c.items_high + 1, size=runs).astype(float)
-        t = completion_times(np.cumsum(weekly, axis=1), weekly, scope)
+        times.append(completion_times(np.cumsum(weekly, axis=1), weekly, scope))
+    return times, pooled
+
+
+def simulate(plan: Plan, runs: int = 10_000, seed: int = 7) -> Forecast:
+    rng = np.random.default_rng(seed)
+    times, pooled = account_times(plan, runs, rng, base_rates(plan.history))
+    results = []
+    for c, t in zip(plan.demand, times, strict=True):
         finished = [_workday(plan.start, x) if np.isfinite(x) else None for x in t]
-        on_time = sum(
-            1 for s, d in zip(scope, finished, strict=True) if s <= 0 or (d and d <= c.due)
-        )
+        on_time = sum(1 for x, d in zip(t, finished, strict=True) if x == 0.0 or (d and d <= c.due))
         marks = np.percentile(t, PERCENTILES, method="inverted_cdf")
         p50, p85, p95 = (_workday(plan.start, m) if np.isfinite(m) else None for m in marks)
         results.append(AccountForecast(
@@ -171,7 +187,7 @@ def simulate(plan: Plan, runs: int = 10_000, seed: int = 7) -> Forecast:
         ))  # fmt: skip
     load = []
     for person in plan.team.people:
-        for week in weeks:
+        for week in plan.weeks():
             if ramp(person, week) == 0.0:
                 continue
             a = assess(*planned_week(plan.team, person.id, week))

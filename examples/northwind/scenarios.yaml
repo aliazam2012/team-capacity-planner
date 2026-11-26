@@ -1,4 +1,5 @@
-- name: One hire on 2027-01-04, 8-week ramp, on Juniper
+- name: One hire on 2027-01-04 for Juniper, 8-week ramp; Dana leaves Juniper; the
+    hire joins support
   add_people:
   - id: iris
     name: Iris Novak
@@ -7,7 +8,29 @@
   add_allocations:
   - person: iris
     account: juniper
-    share: 1.0
+    share: 0.7
+  - person: dana
+    account: harbor
+    share: 0.5
+  - person: dana
+    account: lumen
+    share: 0.5
+  remove_allocations:
+  - - dana
+    - harbor
+  - - dana
+    - lumen
+  - - dana
+    - juniper
+  rotation:
+    people:
+    - avery
+    - cal
+    - dana
+    - gus
+    - iris
+    share: 0.3
+    start: '2026-06-01'
 - name: 'Rebalance: Dana works on Juniper only'
   remove_allocations:
   - - dana

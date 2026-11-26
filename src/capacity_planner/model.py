@@ -5,6 +5,7 @@ Work is counted in finished items per person per week; weeks are keyed by their 
 
 from __future__ import annotations
 
+from collections.abc import Collection
 from datetime import date, timedelta
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
@@ -24,7 +25,7 @@ class Person(_Model):
     id: str
     name: str
     start: date
-    ramp_weeks: int = Field(0, ge=0)
+    ramp_weeks: int = Field(default=0, ge=0)
 
 
 class Allocation(_Model):
@@ -48,10 +49,12 @@ class Rotation(_Model):
     share: float = Field(ge=0.0, le=1.0)
     start: date
 
-    def on_duty(self, week: date) -> str | None:
-        if week < monday(self.start) or not self.people:
+    def on_duty(self, week: date, employed: Collection[str] | None = None) -> str | None:
+        """Who is on duty in ``week``, cycling through the members who have started."""
+        members = [p for p in self.people if employed is None or p in employed]
+        if week < monday(self.start) or not members:
             return None
-        return self.people[((week - monday(self.start)).days // 7) % len(self.people)]
+        return members[((week - monday(self.start)).days // 7) % len(members)]
 
 
 class Leave(_Model):
@@ -115,6 +118,7 @@ class Scenario(_Model):
     add_allocations: list[Allocation] = []
     remove_allocations: list[tuple[str, str]] = []  # (person, account)
     drop_accounts: list[str] = []
+    rotation: Rotation | None = None  # replaces the team's support rotation when given
 
 
 class Plan(_Model):
@@ -123,7 +127,7 @@ class Plan(_Model):
     demand: list[Commitment]
     scenarios: list[Scenario] = []
     start: date
-    horizon_weeks: int = Field(26, ge=1, le=104)
+    horizon_weeks: int = Field(default=26, ge=1, le=104)
 
     def weeks(self) -> list[date]:
         first = monday(self.start)

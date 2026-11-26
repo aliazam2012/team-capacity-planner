@@ -70,12 +70,18 @@ def load_plan(directory: Path, start: date | None = None) -> Plan:
     return plan
 
 
+def delivery_share(allocation: float, support: float) -> float:
+    """The share of a full week booked on delivery, capped at one: overbooking adds no output."""
+    return min(max(allocation - support, 0.0), 1.0)
+
+
 def planned_week(team: Team, person: str, week: date) -> tuple[float, int, float]:
     """(allocation including support, delivery accounts, support share) for one person-week."""
     active = [a for a in team.allocations if a.person == person and a.active(week)]
     delivery = [a for a in active if a.account != SUPPORT and a.share > 0.0]
     support = sum(a.share for a in active if a.account == SUPPORT)
-    if team.rotation and team.rotation.on_duty(week) == person:
+    started = {p.id for p in team.people if p.start <= week + timedelta(days=4)}
+    if team.rotation and team.rotation.on_duty(week, started) == person:
         support += team.rotation.share
     allocation = sum(a.share for a in delivery) + support
     return round(allocation, 4), len(delivery), round(support, 4)

@@ -100,3 +100,17 @@ def test_planned_week_respects_allocation_dates_and_rotation() -> None:
     assert planned_week(team, "a", date(2026, 3, 2)) == (0.9, 1, 0.3)  # on support, y not begun
     assert planned_week(team, "a", date(2026, 3, 9)) == (1.0, 2, 0.0)  # b on support
     assert planned_week(team, "b", date(2026, 3, 9)) == (0.3, 0, 0.3)
+
+
+def test_rotation_skips_people_not_yet_started() -> None:
+    team = Team(
+        people=[
+            Person(id="a", name="A", start=date(2026, 1, 5)),
+            Person(id="b", name="B", start=date(2026, 3, 16)),
+        ],
+        allocations=[],
+        rotation=Rotation(people=["a", "b"], share=0.3, start=date(2026, 3, 2)),
+    )
+    assert planned_week(team, "a", date(2026, 3, 2))[2] == 0.3
+    assert planned_week(team, "a", date(2026, 3, 9))[2] == 0.3  # b has not started
+    assert planned_week(team, "b", date(2026, 3, 9))[2] == 0.0
