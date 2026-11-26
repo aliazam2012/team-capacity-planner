@@ -1,0 +1,114 @@
+horizon_weeks: 26
+people:
+- id: avery
+  name: Avery Stone
+  start: '2025-06-02'
+  ramp_weeks: 0
+- id: bea
+  name: Bea Lindqvist
+  start: '2025-06-02'
+  ramp_weeks: 0
+- id: cal
+  name: Cal Moreno
+  start: '2025-06-02'
+  ramp_weeks: 0
+- id: dana
+  name: Dana Okafor
+  start: '2025-06-02'
+  ramp_weeks: 0
+- id: eli
+  name: Eli Park
+  start: '2025-06-02'
+  ramp_weeks: 0
+- id: fern
+  name: Fern Ito
+  start: '2025-06-02'
+  ramp_weeks: 0
+- id: gus
+  name: Gus Halvorsen
+  start: '2025-06-02'
+  ramp_weeks: 0
+- id: hana
+  name: Hana Rios
+  start: '2025-06-02'
+  ramp_weeks: 0
+allocations:
+- person: avery
+  account: harbor
+  share: 0.6
+- person: avery
+  account: juniper
+  share: 0.4
+- person: bea
+  account: harbor
+  share: 1.0
+- person: cal
+  account: juniper
+  share: 0.5
+- person: cal
+  account: lumen
+  share: 0.5
+- person: dana
+  account: juniper
+  share: 0.4
+- person: dana
+  account: lumen
+  share: 0.3
+- person: dana
+  account: harbor
+  share: 0.3
+- person: eli
+  account: lumen
+  share: 1.0
+- person: fern
+  account: harbor
+  share: 0.5
+- person: fern
+  account: juniper
+  share: 0.5
+- person: gus
+  account: juniper
+  share: 0.7
+- person: gus
+  account: lumen
+  share: 0.4
+- person: hana
+  account: lumen
+  share: 0.6
+- person: hana
+  account: harbor
+  share: 0.4
+rotation:
+  people:
+  - avery
+  - cal
+  - dana
+  - gus
+  share: 0.3
+  start: '2026-06-01'
+leave:
+- person: bea
+  start: '2026-08-10'
+  end: '2026-08-21'
+- person: cal
+  start: '2026-10-05'
+  end: '2026-10-09'
+- person: eli
+  start: '2026-12-21'
+  end: '2027-01-01'
+- person: fern
+  start: '2027-02-08'
+  end: '2027-02-12'
+- person: hana
+  start: '2027-03-15'
+  end: '2027-03-19'
+holidays:
+- '2026-07-03'
+- '2026-09-07'
+- '2026-11-26'
+- '2026-11-27'
+- '2026-12-25'
+- '2027-01-01'
+- '2027-01-18'
+- '2027-02-15'
+- '2027-05-31'

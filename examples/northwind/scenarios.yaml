@@ -1,0 +1,22 @@
+- name: One hire on 2027-01-04, 8-week ramp, on Juniper
+  add_people:
+  - id: iris
+    name: Iris Novak
+    start: '2027-01-04'
+    ramp_weeks: 8
+  add_allocations:
+  - person: iris
+    account: juniper
+    share: 1.0
+- name: 'Rebalance: Dana works on Juniper only'
+  remove_allocations:
+  - - dana
+    - harbor
+  - - dana
+    - lumen
+  - - dana
+    - juniper
+  add_allocations:
+  - person: dana
+    account: juniper
+    share: 1.0
