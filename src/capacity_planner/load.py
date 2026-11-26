@@ -117,12 +117,13 @@ class Assessment(BaseModel):
     focus: float
 
 
+LABELS: tuple[Label, ...] = ("light", "balanced", "busy", "overloaded")
+
+
 def _label(score: float) -> Label:
+    """The band the score sits most in; on a tie, the heavier one."""
     grades = LOAD.grade(score)
-    best = max(LOAD.terms, key=lambda t: (grades[t.name], LOAD.terms.index(t)))
-    name = best.name
-    assert name in ("light", "balanced", "busy", "overloaded")
-    return name
+    return max(LABELS, key=lambda name: (grades[name], LABELS.index(name)))
 
 
 @lru_cache(maxsize=4096)
